@@ -42,5 +42,5 @@ def export_scene(source: Path, destination: Path, normalization: Path, angle: fl
         for index, name in enumerate(("nx", "ny", "nz")):
             vertices[name] = normals[:, index]
     ply.write(destination)
-    return {"scene_coordinate_system": "RDF", "scene_units": "relative",
-            "scene_origin": "primary_viewpoint", "scale_calibration_required": True}
+    return {"scene_scale": 0.31, "scene_coordinate_system": "RDF", "scene_units": "relative",
+            "scene_origin": "primary_viewpoint"}

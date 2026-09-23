@@ -74,16 +74,19 @@ def variant_key(config: dict, params: dict) -> str:
     return f"{config['video_model']}-{mode}-{hashlib.sha256(encoded).hexdigest()[:10]}"
 
 
-def require_cuda(config: dict) -> None:
+def require_cuda(config: dict) -> int:
     import torch
-    if not torch.cuda.is_available():
+    device_count = torch.cuda.device_count()
+    if not torch.cuda.is_available() or device_count < 1:
         raise RuntimeError("Matrix-3D requires an NVIDIA CUDA GPU")
-    major, minor = torch.cuda.get_device_capability(0)
-    if config["smoke_test"] and (major, minor) < (7, 5):
-        raise RuntimeError("Matrix-3D smoke mode requires CUDA compute capability 7.5 or newer")
-    if not config["smoke_test"] and major < 8:
-        raise RuntimeError("Matrix-3D uses bfloat16 video inference and requires an Ampere or newer GPU. "
-                           "Use MATRIX3D_SMOKE_TEST=1 with the 5B low-VRAM profile for a plumbing-only Turing test.")
+    for index in range(device_count):
+        major, minor = torch.cuda.get_device_capability(index)
+        if config["smoke_test"] and (major, minor) < (7, 5):
+            raise RuntimeError("Matrix-3D smoke mode requires CUDA compute capability 7.5 or newer")
+        if not config["smoke_test"] and major < 8:
+            raise RuntimeError("Matrix-3D uses bfloat16 video inference and requires Ampere or newer GPUs. "
+                               "Use MATRIX3D_SMOKE_TEST=1 with the 5B low-VRAM profile for a plumbing-only Turing test.")
+    return device_count
 
 
 def prepare_image(request: dict, destination: Path) -> tuple[str, Path]:
@@ -110,9 +113,11 @@ def prepare_image(request: dict, destination: Path) -> tuple[str, Path]:
     return primary, path
 
 
-def video_command(workspace: Path, config: dict, params: dict) -> list[str]:
+def video_command(workspace: Path, config: dict, params: dict, device_count: int) -> list[str]:
+    if type(device_count) is not int or device_count < 1:
+        raise ValueError("device_count must be a positive integer")
     profile = PROFILES[config["video_model"]]
-    command = [sys.executable, "-m", "torch.distributed.run", "--standalone", "--nproc_per_node=1",
+    command = [sys.executable, "-m", "torch.distributed.run", "--standalone", f"--nproc_per_node={device_count}",
                str(workspace / "code/panoramic_image_to_video.py"),
                "--inout_dir", str(workspace / "pipeline"), "--resolution", str(profile["resolution"]),
                "--seed", str(params["seed"]), "--angle", str(params["angle"]),
@@ -158,7 +163,8 @@ def run_job(request: dict) -> dict:
             primary, image_path = prepare_image(request, pipeline / "pano_img.png")
             monitor = ResourceMonitor(sample_data={"image": str(image_path)}, output_dir=pipeline)
             monitor.start()
-            require_cuda(config)
+            device_count = require_cuda(config)
+            report["visible_cuda_device_count"] = device_count
             repo = Path(__file__).resolve().parents[1]
             (workspace / "code").symlink_to(repo / "code", target_is_directory=True)
             (pipeline / "prompt.txt").write_text(params["prompt"], encoding="utf-8")
@@ -186,7 +192,7 @@ def run_job(request: dict) -> dict:
                 print(f"Matrix-3D stage {name}", flush=True)
                 run_logged_command(command, cwd=cwd, env=env)
 
-            run("video_generation", video_command(workspace, config, params))
+            run("video_generation", video_command(workspace, config, params, device_count))
             source = reconstruct(workspace, checkpoint_dir, config, params, run)
             stage = "export"
             from runner_wrapper.geometry import export_scene

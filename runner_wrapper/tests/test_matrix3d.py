@@ -47,13 +47,13 @@ class ConfigurationTests(unittest.TestCase):
                     "MATRIX3D_VIDEO_MODEL": model, "MATRIX3D_VRAM_MANAGEMENT": low,
                 }):
                     config = adapter.configuration()
-                    cmd = adapter.video_command(Path("/work"), config, params)
+                    cmd = adapter.video_command(Path("/work"), config, params, 2)
                     self.assertEqual("--enable_vram_management" in cmd, low == "1")
                     self.assertEqual("--use_5b_model" in cmd, model == "5b-720p")
                     self.assertEqual(cmd[cmd.index("--resolution") + 1], str(profile["resolution"]))
                     self.assertEqual(cmd[cmd.index("--seed") + 1], "123")
                     self.assertEqual(cmd[cmd.index("--num_inference_steps") + 1], "7")
-                    self.assertIn("--nproc_per_node=1", cmd)
+                    self.assertIn("--nproc_per_node=2", cmd)
                     variants.add(adapter.variant_key(config, params))
         self.assertEqual(len(variants), 6)
 
@@ -62,7 +62,7 @@ class ConfigurationTests(unittest.TestCase):
                "MATRIX3D_SMOKE_TEST": "1"}
         with patch.dict(os.environ, env, clear=True):
             config = adapter.configuration()
-            command = adapter.video_command(Path("/work"), config, adapter.parameters({"video_steps": 50}))
+            command = adapter.video_command(Path("/work"), config, adapter.parameters({"video_steps": 50}), 1)
         self.assertTrue(config["smoke_test"])
         self.assertIn("-smoke-", adapter.variant_key(config, adapter.parameters({})))
         for name, expected in (("--num_frames", "5"), ("--width", "512"), ("--height", "256"),
@@ -74,6 +74,13 @@ class ConfigurationTests(unittest.TestCase):
             with self.subTest(bad=bad), patch.dict(os.environ, bad | {"MATRIX3D_SMOKE_TEST": "1"}, clear=True), \
                     self.assertRaisesRegex(ValueError, "requires"):
                 adapter.configuration()
+
+    def test_video_process_count_must_be_positive(self):
+        config = {"video_model": "5b-720p", "low_vram": False, "smoke_test": False}
+        params = adapter.parameters({})
+        for count in (0, -1, True, 1.5):
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, "device_count"):
+                adapter.video_command(Path("/work"), config, params, count)
 
     def test_invalid_configuration_and_parameters(self):
         for env in ({"MATRIX3D_VIDEO_MODEL": "bad"}, {"MATRIX3D_VRAM_MANAGEMENT": "sometimes"}):
@@ -187,7 +194,8 @@ class GeometryTests(unittest.TestCase):
             np.testing.assert_allclose(vertex["scale_0"], np.log(2), atol=1e-6)
             np.testing.assert_allclose([vertex["rot_0"], vertex["rot_2"]], [2**-.5, 2**-.5], atol=1e-6)
             self.assertEqual(metadata["scene_coordinate_system"], "RDF")
-            self.assertNotIn("scene_scale", metadata)
+            self.assertEqual(metadata["scene_scale"], 0.31)
+            self.assertNotIn("scale_calibration_required", metadata)
 
     def test_invalid_output_is_not_published(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -298,7 +306,7 @@ class AdapterTests(unittest.TestCase):
                     transform.write_text('{"center": [0, 0, 0], "scale": 1}')
                     return output
 
-                with patch.dict(os.environ, {}, clear=True), patch.object(adapter, "require_cuda"), \
+                with patch.dict(os.environ, {}, clear=True), patch.object(adapter, "require_cuda", return_value=2), \
                         patch.object(adapter, "ensure_assets", return_value=(root / "weights", [])) as ensure, \
                         patch.object(adapter, "ResourceMonitor") as monitor, \
                         patch.object(adapter, "reconstruct", side_effect=reconstruct), \
@@ -320,6 +328,7 @@ class AdapterTests(unittest.TestCase):
                         report = json.loads((work / result["artifacts"][1]["path"]).read_text())
                         self.assertEqual(report["output_files"], result["output_files"])
                         self.assertEqual(report["model_configuration"]["video_model"], "5b-720p")
+                        self.assertEqual(report["visible_cuda_device_count"], 2)
                     monitor.return_value.stop.assert_called_once()
 
     def test_auto_download_can_be_disabled(self):

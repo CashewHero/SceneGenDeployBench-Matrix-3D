@@ -2,7 +2,7 @@ catalog_version: 1
 
 runners:
   - runner: matrix3d-panorama-5b-opt
-    version: 0.1.0
+    version: 0.1.1
     latest: true
     display_name: Matrix-3D panorama 5B 720p Opt
     kind: generator
@@ -20,17 +20,17 @@ runners:
       video_steps: 50
       gs_iterations: 3000
     scheduling: &scheduling
-      max_batch_size: 1
-      max_attempts: 1
+      max_batch_size: 5
+      max_attempts: 2
       job_timeout_minutes: 720
       startup_timeout_minutes: 5
     launcher: &launcher
       driver: docker
       compat_version: 1
-      image: ghcr.io/cashewhero/scenegendeploybench-matrix-3d:0.1.0
+      image: ghcr.io/cashewhero/scenegendeploybench-matrix-3d:0.1.1
       endpoint:
         port: 58090
-      gpus: 1
+      gpus: all
       env: &environment
         MATRIX3D_VIDEO_MODEL: 5b-720p
         MATRIX3D_VRAM_MANAGEMENT: "0"
@@ -39,7 +39,7 @@ runners:
       env_passthrough: [HF_TOKEN]
 
   - runner: matrix3d-panorama-14b720-opt
-    version: 0.1.0
+    version: 0.1.1
     latest: true
     display_name: Matrix-3D panorama 14B 720p Opt
     kind: generator
@@ -55,7 +55,7 @@ runners:
         MATRIX3D_VRAM_MANAGEMENT: "1"
 
   - runner: matrix3d-panorama-14b480-opt
-    version: 0.1.0
+    version: 0.1.1
     latest: true
     display_name: Matrix-3D panorama 14B 480p Opt
     kind: generator

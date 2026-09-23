@@ -21,7 +21,7 @@ run_container() {
   fi
   mkdir -p "${DATA_DIR}/datasets/smoke" "${DATA_DIR}/model_cache" "${DATA_DIR}/output" "${DATA_DIR}/pipelines"
   local env_args=(
-    -e RUNNER_PORT=58090 -e RUNNER_TYPE=generator -e RUNNER_VERSION=0.1.0
+    -e RUNNER_PORT=58090 -e RUNNER_TYPE=generator -e RUNNER_VERSION=0.1.1
     -e "RUNNER_NAME=matrix3d-localtest"
     -e PATH_DATASETS=/data/datasets -e PATH_MODEL_CACHE=/data/model_cache
     -e PATH_OUTPUT=/data/output -e PATH_PIPELINES=/data/pipelines
@@ -33,7 +33,7 @@ run_container() {
     -e HF_TOKEN
   )
   docker run -d --name "${CONTAINER}" --label deploybench.localtest=matrix3d \
-    --gpus "${RUNNER_GPUS:-1}" --user "$(id -u):$(id -g)" \
+    --gpus "${RUNNER_GPUS:-all}" --user "$(id -u):$(id -g)" \
     -p "127.0.0.1:${HOST_PORT}:58090" "${env_args[@]}" -v "${DATA_DIR}:/data" "${IMAGE}"
   for ((attempt=0; attempt<30; attempt++)); do
     if curl -fsS "http://127.0.0.1:${HOST_PORT}/status" 2>/dev/null; then

@@ -1,6 +1,7 @@
 """No-weight, no-GPU import checks for every launched native entry point."""
 import subprocess
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -17,6 +18,10 @@ from open_clip.transformer import ResidualAttentionBlock
 from runner_wrapper.adapter import run_job
 
 assert "projmatrix_raw" in GaussianRasterizationSettings._fields
+# Importing xFuser probes the CUDA driver, which is unavailable during an image
+# build. Its real import is exercised by upstream when a multi-GPU job starts.
+assert version("xfuser") == "0.4.3.post3"
+assert version("yunchang") == "0.6.2"
 
 # StableSR was written for sequence-first OpenCLIP blocks. Current OpenCLIP
 # blocks are batch-first, so exercise that compatibility path without weights.

@@ -11,10 +11,13 @@ ARG MAX_JOBS=4
 ENV TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST} MAX_JOBS=${MAX_JOBS}
 WORKDIR /build
 COPY runner_wrapper/requirements.txt /build/requirements.txt
+# xFuser declares GUI OpenCV and pytest as required dependencies. The runtime uses headless
+# OpenCV, while the other xFuser runtime dependencies are pinned in requirements.txt.
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install pip==24.0 setuptools==75.8.0 wheel==0.45.1 ninja==1.11.1.4 && \
     pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126 && \
-    pip install -r requirements.txt
+    pip install -r requirements.txt && \
+    pip install --no-deps xfuser==0.4.3.post3
 COPY submodules/nvdiffrast /build/nvdiffrast
 COPY submodules/simple-knn /build/simple-knn
 COPY runner_wrapper/patches /build/patches
@@ -50,7 +53,7 @@ ENV PATH=/opt/runner/bin:${PATH} \
     PYTHONPATH=/app/model_repo:/app/model_repo/code:/app/model_repo/code/StableSR:/app/model_repo/code/MoGe:/app/model_repo/code/DiffSynth-Studio \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OPENCV_IO_ENABLE_OPENEXR=1 PYOPENGL_PLATFORM=egl \
     RUNNER_PORT=58090 RUNNER_NAME=matrix3d-panorama-5b-opt RUNNER_TYPE=generator \
-    RUNNER_VERSION=0.1.0 RUNNER_CONTRACT_VERSION=1 RUNNER_IDLE_TIMEOUT_SECONDS=900 \
+    RUNNER_VERSION=0.1.1 RUNNER_CONTRACT_VERSION=1 RUNNER_IDLE_TIMEOUT_SECONDS=900 \
     RUNNER_ADAPTER=runner_wrapper.adapter:run_job \
     MATRIX3D_VIDEO_MODEL=5b-720p MATRIX3D_VRAM_MANAGEMENT=0 MATRIX3D_AUTO_DOWNLOAD_WEIGHTS=1
 COPY code /app/model_repo/code
