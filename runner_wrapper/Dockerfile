@@ -41,6 +41,8 @@ RUN git init /build/taming && \
 # Verify the extension architecture coverage, including forward-compatible PTX.
 RUN cuobjdump --list-elf /opt/runner/lib/python3.10/site-packages/nvdiffrast_plugin*.so && \
     cuobjdump --list-ptx /opt/runner/lib/python3.10/site-packages/nvdiffrast_plugin*.so
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-build-isolation flash-attn==2.7.4.post1
 
 FROM nvidia/cuda:12.6.3-base-ubuntu22.04 AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
@@ -53,7 +55,7 @@ ENV PATH=/opt/runner/bin:${PATH} \
     PYTHONPATH=/app/model_repo:/app/model_repo/code:/app/model_repo/code/StableSR:/app/model_repo/code/MoGe:/app/model_repo/code/DiffSynth-Studio \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OPENCV_IO_ENABLE_OPENEXR=1 PYOPENGL_PLATFORM=egl \
     RUNNER_PORT=58090 RUNNER_NAME=matrix3d-panorama-5b-opt RUNNER_TYPE=generator \
-    RUNNER_VERSION=0.1.1 RUNNER_CONTRACT_VERSION=1 RUNNER_IDLE_TIMEOUT_SECONDS=900 \
+    RUNNER_VERSION=0.1.2 RUNNER_CONTRACT_VERSION=1 RUNNER_IDLE_TIMEOUT_SECONDS=900 \
     RUNNER_ADAPTER=runner_wrapper.adapter:run_job \
     MATRIX3D_VIDEO_MODEL=5b-720p MATRIX3D_VRAM_MANAGEMENT=0 MATRIX3D_AUTO_DOWNLOAD_WEIGHTS=1
 COPY code /app/model_repo/code

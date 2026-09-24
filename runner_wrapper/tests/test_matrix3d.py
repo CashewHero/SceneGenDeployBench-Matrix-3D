@@ -99,12 +99,21 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(catalog["catalog_version"], 1)
         models = set()
         for entry in catalog["runners"]:
+            self.assertEqual(entry["version"], "0.1.2")
             self.assertEqual(entry["kind"], "generator")
             self.assertEqual(entry["inputs"]["data"]["required_sample"]["required_datatype"], ["image"])
             self.assertEqual(entry["job_parameters"], adapter.parameters({}))
+            self.assertEqual(entry["launcher"]["gpus"], "all")
+            self.assertTrue(entry["launcher"]["image"].endswith(":0.1.2"))
             with patch.dict(os.environ, entry["launcher"]["env"], clear=True):
                 models.add(adapter.configuration()["video_model"])
         self.assertEqual(models, set(assets.PROFILES))
+
+    def test_multi_gpu_runtime_dependencies_are_pinned(self):
+        dockerfile = (REPO / "runner_wrapper/Dockerfile").read_text()
+        self.assertIn("flash-attn==2.7.4.post1", dockerfile)
+        self.assertIn("xfuser==0.4.3.post3", dockerfile)
+        self.assertIn("yunchang==0.6.2", (REPO / "runner_wrapper/requirements.txt").read_text())
 
     def test_input_validation(self):
         with tempfile.TemporaryDirectory() as tmp:

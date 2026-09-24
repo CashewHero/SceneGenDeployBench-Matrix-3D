@@ -11,6 +11,7 @@ import simple_knn._C
 from diff_gaussian_rasterization import GaussianRasterizationSettings
 from diffsynth import WanVideoPipeline
 from diffsynth.pipelines.wan_video_new import WanVideoPipelineNew
+from flash_attn import flash_attn_func
 from ldm.modules.encoders.modules import FrozenOpenCLIPEmbedder
 from ldm.models.diffusion.ddpm import LatentDiffusionSRTextWT
 from moge.model import MoGeModel
@@ -22,6 +23,8 @@ assert "projmatrix_raw" in GaussianRasterizationSettings._fields
 # build. Its real import is exercised by upstream when a multi-GPU job starts.
 assert version("xfuser") == "0.4.3.post3"
 assert version("yunchang") == "0.6.2"
+assert version("flash_attn") == "2.7.4.post1"
+assert callable(flash_attn_func)
 
 # StableSR was written for sequence-first OpenCLIP blocks. Current OpenCLIP
 # blocks are batch-first, so exercise that compatibility path without weights.
