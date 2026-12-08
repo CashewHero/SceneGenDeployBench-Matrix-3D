@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -100,15 +101,19 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_catalog_matches_adapter(self):
         catalog = yaml.safe_load((REPO / "runner_wrapper/config/runners/matrix3d.yaml").read_text())
+        dockerfile = (REPO / "runner_wrapper/Dockerfile").read_text()
+        version_match = re.search(r"\bRUNNER_VERSION=(\d+\.\d+\.\d+)\b", dockerfile)
+        self.assertIsNotNone(version_match)
+        version = version_match.group(1)
         self.assertEqual(catalog["catalog_version"], 1)
         models = set()
         for entry in catalog["runners"]:
-            self.assertEqual(entry["version"], "0.1.2")
+            self.assertEqual(entry["version"], version)
             self.assertEqual(entry["kind"], "generator")
             self.assertEqual(entry["inputs"]["data"]["required_sample"]["required_datatype"], ["image"])
             self.assertEqual(entry["job_parameters"], adapter.parameters({}))
             self.assertEqual(entry["launcher"]["gpus"], "all")
-            self.assertTrue(entry["launcher"]["image"].endswith(":0.1.2"))
+            self.assertTrue(entry["launcher"]["image"].endswith(f":{version}"))
             with patch.dict(os.environ, entry["launcher"]["env"], clear=True):
                 models.add(adapter.configuration()["video_model"])
         self.assertEqual(models, set(assets.PROFILES))

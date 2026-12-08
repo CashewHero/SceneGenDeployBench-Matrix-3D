@@ -20,7 +20,7 @@ The adapter follows upstream GPU discovery: it launches one video-generation wor
 
 `MATRIX3D_SMOKE_TEST=1` is a local plumbing mode for the 11 GB RTX 2080 Ti. It requires `5b-720p` and low-VRAM mode, switches video inference to FP16, generates 5 frames at 512x256 with one diffusion step, runs depth alignment for every frame, and limits reconstruction to one optimization iteration with 20,000 initial points. Normal runner catalog entries never enable it. It executes the real checkpoint and every pipeline stage, but it does not test production dimensions, quality, performance, or peak VRAM. The full 5B checkpoint and common reconstruction weights are still required, about 47 GB in total. Initial atomic publication can temporarily need roughly twice that space.
 
-Copy the catalog into the deployment's active runner-config directory. It uses the published `0.1.3` image tag. To compare normal and low-VRAM performance as separate benchmark runners, copy an entry under another `runner` name and change its environment. The model, mode and parameter hash also appear in output filenames and the metrics report.
+Copy the catalog into the deployment's active runner-config directory. It uses the published `0.1.4` image tag. To compare normal and low-VRAM performance as separate benchmark runners, copy an entry under another `runner` name and change its environment. The model, mode and parameter hash also appear in output filenames and the metrics report.
 
 ## Job parameters
 
