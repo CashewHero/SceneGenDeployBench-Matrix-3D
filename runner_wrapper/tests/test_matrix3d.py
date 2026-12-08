@@ -54,7 +54,11 @@ class ConfigurationTests(unittest.TestCase):
                     self.assertEqual(cmd[cmd.index("--seed") + 1], "123")
                     self.assertEqual(cmd[cmd.index("--num_inference_steps") + 1], "7")
                     self.assertIn("--nproc_per_node=2", cmd)
-                    variants.add(adapter.variant_key(config, params))
+                    variants.add(adapter.variant_key(config, params, "job-1"))
+                    self.assertNotEqual(
+                        adapter.variant_key(config, params, "job-1"),
+                        adapter.variant_key(config, params, "job-2"),
+                    )
         self.assertEqual(len(variants), 6)
 
     def test_reduced_smoke_configuration(self):
@@ -64,7 +68,7 @@ class ConfigurationTests(unittest.TestCase):
             config = adapter.configuration()
             command = adapter.video_command(Path("/work"), config, adapter.parameters({"video_steps": 50}), 1)
         self.assertTrue(config["smoke_test"])
-        self.assertIn("-smoke-", adapter.variant_key(config, adapter.parameters({})))
+        self.assertIn("-smoke-", adapter.variant_key(config, adapter.parameters({}), "job-1"))
         for name, expected in (("--num_frames", "5"), ("--width", "512"), ("--height", "256"),
                                ("--inference_dtype", "float16"), ("--num_inference_steps", "1")):
             self.assertEqual(command[command.index(name) + 1], expected)

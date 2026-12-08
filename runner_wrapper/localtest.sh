@@ -21,7 +21,7 @@ run_container() {
   fi
   mkdir -p "${DATA_DIR}/datasets/smoke" "${DATA_DIR}/model_cache" "${DATA_DIR}/output" "${DATA_DIR}/pipelines"
   local env_args=(
-    -e RUNNER_PORT=58090 -e RUNNER_TYPE=generator -e RUNNER_VERSION=0.1.2
+    -e RUNNER_PORT=58090 -e RUNNER_TYPE=generator -e RUNNER_VERSION=0.1.3
     -e "RUNNER_NAME=matrix3d-localtest"
     -e PATH_DATASETS=/data/datasets -e PATH_MODEL_CACHE=/data/model_cache
     -e PATH_OUTPUT=/data/output -e PATH_PIPELINES=/data/pipelines

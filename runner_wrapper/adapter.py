@@ -9,6 +9,7 @@ import sys
 import time
 import traceback
 from pathlib import Path
+from uuid import uuid4
 
 from runner_wrapper.assets import PROFILES, ensure_assets
 from runner_wrapper.job_logging import run_logged_command, tee_job_output
@@ -66,12 +67,12 @@ def parameters(raw: object) -> dict:
     return result
 
 
-def variant_key(config: dict, params: dict) -> str:
-    encoded = json.dumps([config, params], sort_keys=True, allow_nan=False).encode()
+def variant_key(config: dict, params: dict, job_id: str) -> str:
+    encoded = json.dumps([job_id, config, params], sort_keys=True, allow_nan=False).encode()
     mode = "lowvram" if config["low_vram"] else "normal"
     if config["smoke_test"]:
         mode += "-smoke"
-    return f"{config['video_model']}-{mode}-{hashlib.sha256(encoded).hexdigest()[:10]}"
+    return f"{config['video_model']}-{mode}-{hashlib.sha256(encoded).hexdigest()[:16]}"
 
 
 def require_cuda(config: dict) -> int:
@@ -142,12 +143,12 @@ def run_job(request: dict) -> dict:
     started = time.time()
     workspace = Path(request["runtime"]["workspace_dir"])
     workspace.mkdir(parents=True, exist_ok=True)
-    fallback = hashlib.sha256(str(request.get("job", {}).get("job_id", "job")).encode()).hexdigest()[:10]
+    job_id = str(request.get("job", {}).get("job_id") or uuid4().hex)
     try:
         config, params = configuration(), parameters(request["job"].get("parameters"))
-        variant = variant_key(config, params)
+        variant = variant_key(config, params, job_id)
     except (ValueError, KeyError):
-        variant = f"invalid-{fallback}"
+        variant = f"invalid-{hashlib.sha256(job_id.encode()).hexdigest()[:16]}"
     log_path = workspace / f"runner-{variant}.log"
     report_path = workspace / f"metrics-{variant}.json"
     stage = "validation"
